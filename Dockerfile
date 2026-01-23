@@ -1,14 +1,16 @@
-# 1. Base Image: Python 3.9
+# 1. Base Image
 FROM python:3.9-slim
 
-# 2. Install System Dependencies (Chrome, Drivers, Tools)
+# 2. Install System Dependencies
+# REMOVED: libgconf-2-4 (caused the crash)
+# ADDED: libnss3 (required for modern Chrome)
 RUN apt-get update && apt-get install -y \
     wget \
     gnupg \
     unzip \
     xvfb \
     libxi6 \
-    libgconf-2-4 \
+    libnss3 \
     default-jdk \
     && rm -rf /var/lib/apt/lists/*
 
@@ -28,9 +30,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 # 6. Copy Application Code
 COPY . .
 
-# 7. Create Assets Directory (Important for saving images)
+# 7. Create Assets Directory
 RUN mkdir -p assets
 
 # 8. Start the Application
-# Note: Railway provides the PORT variable automatically
 CMD uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000}
