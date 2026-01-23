@@ -2,10 +2,10 @@
 FROM python:3.9-slim
 
 # 2. Install System Dependencies
-# REMOVED: libgconf-2-4 (caused the crash)
-# ADDED: libnss3 (required for modern Chrome)
+# We include 'gnupg' and 'curl' which are needed for the new key method
 RUN apt-get update && apt-get install -y \
     wget \
+    curl \
     gnupg \
     unzip \
     xvfb \
@@ -14,9 +14,11 @@ RUN apt-get update && apt-get install -y \
     default-jdk \
     && rm -rf /var/lib/apt/lists/*
 
-# 3. Install Google Chrome Stable
-RUN wget -q -O - https://dl-ssl.google.com/linux/linux_signing_key.pub | apt-key add - \
-    && sh -c 'echo "deb [arch=amd64] http://dl.google.com/linux/chrome/deb/ stable main" >> /etc/apt/sources.list.d/google-chrome.list' \
+# 3. Install Google Chrome Stable (THE FIX)
+# - Downloads the key safely to /usr/share/keyrings
+# - Points apt to look at that specific key
+RUN curl -fsSL https://dl-ssl.google.com/linux/linux_signing_key.pub | gpg --dearmor -o /usr/share/keyrings/google-chrome.gpg \
+    && echo "deb [arch=amd64 signed-by=/usr/share/keyrings/google-chrome.gpg] http://dl.google.com/linux/chrome/deb/ stable main" > /etc/apt/sources.list.d/google-chrome.list \
     && apt-get update \
     && apt-get install -y google-chrome-stable
 
